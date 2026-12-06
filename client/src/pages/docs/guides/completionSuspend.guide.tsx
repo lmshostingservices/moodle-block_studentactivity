@@ -1,0 +1,108 @@
+import type { VisualGuideData } from "@/components/docs/visual-guide/VisualPluginGuide";
+import { completionSuspendFigures } from "./completionSuspend.figures";
+
+export const completionSuspendGuide: VisualGuideData = {
+  pluginId: "completionsuspend",
+  slug: "completion-auto-suspend",
+  component: "local_completionsuspend",
+  name: "Completion Auto-Suspend",
+  kind: "Moodle local plugin",
+  heroTitle: <>Finish the course, <em>enrolment suspended</em>. Automatically.</>,
+  lede: "The moment a learner completes a course, their enrolment switches from Active to Suspended. Choose which courses or categories it applies to, try it safely in simulation mode first, and see every change in an audit log.",
+  facts: ["Moodle 4.4 to 5.3", "All enrolment methods", "No AI credits used"],
+  heroFigure: "02-courses",
+  figures: completionSuspendFigures,
+  sections: [
+    {
+      id: "install",
+      nav: "Install",
+      eyebrow: "Get started",
+      title: "Install and switch on safely",
+      steps: [
+        { title: "Upload the ZIP", body: "Site administration › Plugins › Install plugins, then finish the upgrade screen." },
+        { title: "Turn on Simulation mode first", body: "Site administration › Plugins › Local plugins › Completion Auto-Suspend › Settings. Tick Simulation mode, then the master switch, and save." },
+        { title: "Choose where it applies", body: "Open the dashboard and enable the courses or categories you want (next steps)." },
+        { title: "Check the log, then go live", body: "When the Activity tab shows the learners you expect, untick Simulation mode." },
+      ],
+      figures: ["01-settings"],
+      table: {
+        head: ["Setting", "What it does", "Default"],
+        rows: [
+          ["Master switch", "Nothing is ever changed while this is off.", "Off"],
+          ["Never suspend teachers, managers or admins", "Skips anyone who can edit the course (moodle/course:update).", "On"],
+          ["Re-activate on completion reset", "If a completion is reset, enrolments this plugin suspended go back to Active, unless someone else has changed them since.", "On"],
+          ["Include sub-categories", "Enabling a category also covers courses in its sub-categories.", "On"],
+          ["Retroactively suspend", "The scheduled task also suspends learners who completed before the course was enabled.", "On"],
+          ["Simulation mode", "Logs what would happen without changing any enrolment.", "Off"],
+        ],
+      },
+    },
+    {
+      id: "courses",
+      nav: "Choose courses",
+      eyebrow: "Step 1",
+      title: "Turn it on course by course",
+      intro: <p>Open Site administration › Plugins › Local plugins › Completion Auto-Suspend Dashboard. The <b>Courses</b> tab lists every course with how many people are enrolled and how many have completed.</p>,
+      figures: ["02-courses"],
+      tip: "A tick in Enabled means learners in that course are suspended as soon as they complete it.",
+    },
+    {
+      id: "categories",
+      nav: "Choose categories",
+      eyebrow: "Step 2",
+      title: "Or cover a whole category",
+      intro: <p>On the <b>Categories</b> tab, enable a category to cover every course in it, including courses you add later. With Include sub-categories on, its sub-categories are covered too.</p>,
+      figures: ["03-categories"],
+    },
+    {
+      id: "activity",
+      nav: "Activity log",
+      eyebrow: "Step 3",
+      title: "Check every change in the log",
+      intro: <p>The <b>Activity</b> tab lists every suspension, simulated suspension and re-activation: who, which course, whether a completion event or the scheduled task caused it, and when.</p>,
+      figures: ["04-activity"],
+      cards: [
+        { title: "Suspended", body: "A real change. The enrolment change and its log row are saved together, so they can never disagree." },
+        { title: "Simulated", body: "Logged in simulation mode. Nothing was changed." },
+        { title: "Run reconciliation now", body: "Runs the catch-up task straight away instead of waiting for cron (every 30 minutes)." },
+      ],
+    },
+    {
+      id: "result",
+      nav: "What learners see",
+      eyebrow: "The result",
+      title: "Completed learners are suspended, everyone else carries on",
+      intro: <p>In the course's Participants page, learners who completed show <b>Suspended</b>. They can no longer enter the course, but their grades, completion and certificates are untouched. Learners still studying stay <b>Active</b>.</p>,
+      figures: ["05-participants"],
+      note: "Suspending is not unenrolling: nothing is deleted. You can switch any learner back to Active from Participants at any time.",
+    },
+    {
+      id: "how",
+      nav: "How it works",
+      eyebrow: "Reference",
+      title: "How it works",
+      cards: [
+        { title: "Instantly, on completion", body: "Moodle's course completed event suspends the learner in every enrolment method they hold in that course: manual, self, cohort, LTI, LDAP and more." },
+        { title: "Every 30 minutes, catch-up", body: "The scheduled task suspends learners who completed before the course was enabled, and re-activates learners whose completion was reset." },
+        { title: "Staff are safe", body: "Anyone who can edit the course is never suspended." },
+      ],
+      table: {
+        head: ["Capability", "Allows", "Given to by default"],
+        rows: [[<code>local/completionsuspend:manage</code>, "Open the dashboard, change scope, run reconciliation", "Manager"]],
+      },
+    },
+  ],
+  faq: [
+    { q: "Will it suspend learners who finished before I turned it on?", a: "Yes, if Retroactively suspend is on. The scheduled task catches them up within 30 minutes, or straight away with Run reconciliation now." },
+    { q: "Can I undo a suspension?", a: "Yes. Change the enrolment back to Active in Participants. If you reset the learner's completion, the plugin re-activates them for you." },
+    { q: "Does it delete anything?", a: "No. Only the enrolment status changes. Grades, completion records and certificates stay." },
+    { q: "Which Moodle versions?", a: "The release declares Moodle 4.4 to 5.2. We built this guide on Moodle 5.3.2, where it installed and worked without changes." },
+  ],
+  compatibility: "Declared Moodle 4.4 to 5.2, checked on 5.3.2 · PHP 8.0+ · MySQL, MariaDB, PostgreSQL",
+  releaseNote: "Screens in this guide are from version 1.0.5 on Moodle 5.3.2. No AI credits are used.",
+  marketplace: {
+    shortDescription: "Suspend a learner's enrolment automatically the moment they complete a course, per course or category, with simulation mode and a full audit log.",
+    descriptionHtml: "<div><p><strong>Completion Auto-Suspend</strong> switches a learner's enrolment from Active to Suspended as soon as they complete a course.</p><h3>Choose where it applies</h3><p>Enable it per course, or per category with optional sub-categories. Every enrolment method is covered: manual, self, cohort, LTI, LDAP and more.</p><h3>Safe to roll out</h3><ul><li>Simulation mode logs what would happen without changing anything.</li><li>Teachers, managers and admins are never suspended.</li><li>If a completion is reset, the learner is re-activated automatically.</li><li>Learners who completed before you switched it on are caught up by a scheduled task.</li></ul><h3>Full audit log</h3><p>Every suspension, simulation and re-activation is recorded with user, course, cause and time. The enrolment change and its log row are written together.</p><p>Nothing is deleted: grades, completion and certificates stay. No AI credits and no external calls.</p><p>Full illustrated guide: https://lms-labs.com/docs/completion-auto-suspend</p></div>",
+    screenshots: ["02-courses", "04-activity", "01-settings", "05-participants"],
+  },
+};

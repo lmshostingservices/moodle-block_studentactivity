@@ -1,0 +1,111 @@
+import type { VisualGuideData } from "@/components/docs/visual-guide/VisualPluginGuide";
+import { studentActivityFigures } from "./studentActivity.figures";
+
+export const studentActivityGuide: VisualGuideData = {
+  pluginId: "studentactivity",
+  slug: "student-activity",
+  component: "block_studentactivity",
+  name: "Student Activity & Participation Evidence",
+  kind: "Moodle block",
+  heroTitle: <>Audit-ready <em>participation evidence</em> for every learner.</>,
+  lede: "See exactly what each learner did in a course: every quiz attempt, submission, forum post, SCORM session and completion, with real start and finish times and engaged time on task. Export it to CSV for your RTO audit in one click.",
+  facts: ["Moodle 4.3 to 5.3", "No AI credits used", "Reads Moodle's own activity tables"],
+  heroFigure: "02-summary",
+  figures: studentActivityFigures,
+  sections: [
+    {
+      id: "install",
+      nav: "Install and add the block",
+      eyebrow: "Get started",
+      title: "Install and add the block",
+      steps: [
+        { title: "Upload the ZIP", body: <>Go to Site administration › Plugins › Install plugins, upload the ZIP and finish the upgrade screen. The block has no settings of its own.</> },
+        { title: "Add it to a course", body: <>Turn Edit mode on in the course, open the block drawer and choose Add a block › Student Activity &amp; Participation Evidence.</> },
+        { title: "Open the report", body: <>Teachers select <b>Open activity report</b> for the Summary, or <b>Detail</b> to go straight to every attempt.</> },
+      ],
+      figures: ["01-block"],
+      tip: "One block per course is all you need. The report always covers the whole course, not just the page the block sits on.",
+    },
+    {
+      id: "summary",
+      nav: "Summary view",
+      eyebrow: "Step 1",
+      title: "Read the summary for a learner",
+      intro: <p>Pick a learner from the list. The Summary rolls everything up by course section, so each unit or topic gets one line you can read at a glance.</p>,
+      figures: ["02-summary"],
+      table: {
+        head: ["Column", "What it means"],
+        rows: [
+          ["Activities completed", "Completed activities out of the activities in that section that track completion."],
+          ["Attempts", "Quiz attempts, assignment submissions, forum posts and SCORM sessions in the section."],
+          ["Time on task", "Engaged time rebuilt from each interaction timestamp. Gaps longer than 30 minutes are left out, so an untimed quiz left open overnight does not count as 12 hours."],
+          ["Completion", "Complete, In progress or Not started."],
+          ["Score", "Average percentage across the graded attempts in the section."],
+        ],
+      },
+    },
+    {
+      id: "detail",
+      nav: "Detail view",
+      eyebrow: "Step 2",
+      title: "Drill into every attempt",
+      intro: <p>Switch to <b>Detail</b> for the line-by-line evidence, newest first. This is the view auditors usually ask for.</p>,
+      figures: ["03-detail"],
+      cards: [
+        { title: "Quiz attempts", body: "Start, finish, engaged duration, state and score for every attempt." },
+        { title: "Assignment submissions", body: "When the submission was started and last changed, its status and grade." },
+        { title: "Forum posts", body: "Each post the learner wrote, with its date." },
+        { title: "SCORM sessions", body: "One row per attempt, with first and last interaction and engaged time." },
+        { title: "Activity completion", body: "When each activity was marked complete." },
+      ],
+      note: "Evidence comes from Moodle's activity tables, not the standard log. It stays complete even if your site deletes logs after 30 days.",
+    },
+    {
+      id: "export",
+      nav: "Export to CSV",
+      eyebrow: "Step 3",
+      title: "Export for an audit",
+      intro: <p>Select <b>Export CSV</b> on either view. The file is named after the course, learner and view, and starts with a header line naming the learner, course and export time.</p>,
+      steps: [
+        { title: "Summary export", body: "Unit, completed activities, tracked activities, attempts, time on task in minutes, status and average score." },
+        { title: "Detail export", body: "Activity, type, start, finish, duration in minutes, status and score, one row per piece of evidence." },
+      ],
+    },
+    {
+      id: "learners",
+      nav: "What learners see",
+      eyebrow: "Learner view",
+      title: "Learners see only their own evidence",
+      intro: <p>Learners can open the same report from the block. There is no learner list: they always see their own record and can export it.</p>,
+      figures: ["04-learner"],
+    },
+    {
+      id: "permissions",
+      nav: "Permissions",
+      eyebrow: "Reference",
+      title: "Permissions",
+      table: {
+        head: ["Capability", "Allows", "Given to by default"],
+        rows: [
+          [<code>block/studentactivity:view</code>, "Open the report (own record)", "Student, Teacher, Editing teacher, Manager"],
+          [<code>block/studentactivity:viewall</code>, "Choose any learner in the course", "Teacher, Editing teacher, Manager"],
+          [<code>block/studentactivity:addinstance</code>, "Add the block to a course", "Editing teacher, Manager"],
+        ],
+      },
+      note: "The plugin stores no personal data of its own and makes no calls outside your Moodle site.",
+    },
+  ],
+  faq: [
+    { q: "Does it work when our logs are only kept for 30 days?", a: "Yes. It reads quiz attempts, submissions, forum posts, SCORM tracking and completion records, which Moodle keeps for the life of the course." },
+    { q: "How is time on task worked out?", a: "From every recorded interaction in the attempt. The gap between two interactions counts in full up to 30 minutes; longer gaps are treated as the learner being away." },
+    { q: "Why does a section show a dash for Activities completed?", a: "None of the activities in that section track completion. Turn on completion tracking in the activity settings to include them." },
+    { q: "Can teachers see learners in other groups?", a: "Teachers with the viewall capability can choose any learner enrolled in the course." },
+  ],
+  compatibility: "Moodle 4.3 to 5.3 · PHP 8.0+",
+  releaseNote: "Screens in this guide are from version 1.0.8 on Moodle 5.3.2. No AI credits are used.",
+  marketplace: {
+    shortDescription: "Per-unit and per-attempt participation evidence for every learner, with engaged time on task and one-click CSV export for audits.",
+    descriptionHtml: "<div><p><strong>Student Activity &amp; Participation Evidence</strong> shows exactly what each learner did in a course, ready for an RTO or compliance audit.</p><h3>Two views</h3><ul><li><strong>Summary:</strong> one line per course section with activities completed, attempts, engaged time on task, status and average score.</li><li><strong>Detail:</strong> every quiz attempt, assignment submission, forum post, SCORM session and completion mark with start and finish times, duration and score.</li></ul><h3>Built for audits</h3><p>Evidence is read from Moodle's activity tables, not the log, so it stays complete on sites that delete logs after 30 days. Time on task is rebuilt from interaction timestamps with idle gaps over 30 minutes left out. Export either view to CSV in one click.</p><h3>Privacy</h3><p>Learners see only their own record. Teachers and managers choose any learner in the course. The block stores no personal data and makes no external calls.</p><p>Full illustrated guide: https://lms-labs.com/docs/student-activity</p></div>",
+    screenshots: ["02-summary", "03-detail", "01-block", "04-learner"],
+  },
+};
