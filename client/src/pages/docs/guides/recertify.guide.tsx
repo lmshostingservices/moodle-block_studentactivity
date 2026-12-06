@@ -1,0 +1,110 @@
+import type { VisualGuideData } from "@/components/docs/visual-guide/VisualPluginGuide";
+import { recertifyFigures } from "./recertify.figures";
+
+export const recertifyGuide: VisualGuideData = {
+  pluginId: "recertify",
+  slug: "course-recertification",
+  component: "local_recertify",
+  name: "Course Recertification",
+  kind: "Moodle local plugin",
+  heroTitle: <>Certificates expire. <em>Recertification runs itself.</em></>,
+  lede: "Reset course completion on a schedule so learners must recertify: every year from enrolment, on a fixed date, or a set time after they complete. Learners are warned in advance, and every reset is recorded with the completion date and grade it replaced.",
+  facts: ["Moodle 4.4 to 5.3", "Per-course schedules", "Full audit log"],
+  heroFigure: "01-manage",
+  figures: recertifyFigures,
+  sections: [
+    {
+      id: "install",
+      nav: "Install",
+      eyebrow: "Get started",
+      title: "Install and set your defaults",
+      steps: [
+        { title: "Upload the ZIP", body: "Site administration › Plugins › Install plugins, then finish the upgrade screen." },
+        { title: "Set the defaults", body: "Site administration › Plugins › Local plugins › Course Recertification › Settings. These pre-fill every new schedule." },
+        { title: "Add a schedule per course", body: "Open Manage course recertification and click Add recertification schedule (next steps)." },
+        { title: "Let cron do the rest", body: "The scheduled task runs daily at 1:00 am, sends warnings and resets learners who are due." },
+      ],
+      figures: ["03-settings"],
+      note: "Changing the defaults never changes a schedule you have already saved.",
+    },
+    {
+      id: "manage",
+      nav: "Manage schedules",
+      eyebrow: "Step 1",
+      title: "See every schedule in one place",
+      intro: <p>Site administration › Plugins › Local plugins › Course Recertification › <b>Manage course recertification</b> lists each course with its schedule type, interval and reset depth. Pause a schedule with Disable, or change it with Edit.</p>,
+      figures: ["01-manage"],
+      tip: "Disabled schedules stay in the list with their settings, so you can switch them back on later.",
+    },
+    {
+      id: "schedule",
+      nav: "Add a schedule",
+      eyebrow: "Step 2",
+      title: "Choose when learners fall due",
+      intro: <p>Pick a course, then a schedule type. The interval, advance warning and reset options are on the same form.</p>,
+      figures: ["02-edit"],
+      table: {
+        head: ["Schedule type", "When a learner is reset", "Good for"],
+        rows: [
+          ["Relative to enrolment date", "Every N months from the learner's own enrolment start date", "Annual inductions"],
+          ["Fixed date each year", "Everyone in the course on the same date (MM-DD)", "Financial-year or policy refreshers"],
+          ["A set time after course completion", "N months after they complete. Learners who haven't completed are left alone", "First aid, CPR, licences"],
+          ["From last completion (or enrolment date if not yet completed)", "Like the above, but learners with no completion count from enrolment, so backdated imports still fall due", "Migrating records from another system"],
+        ],
+      },
+    },
+    {
+      id: "depth",
+      nav: "What gets reset",
+      eyebrow: "Step 3",
+      title: "Decide how much is cleared",
+      intro: <p>Each reset depth includes the one before it. You can also limit a schedule to <b>only the selected activities</b>, so an induction module or a signed agreement is never wiped.</p>,
+      cards: [
+        { title: "Completion only", body: "Clears course and activity completion. Attempts and submissions survive, so it is reversible in practice." },
+        { title: "Completion and grades", body: "Also clears the course grades, so the gradebook shows the learner as not yet assessed." },
+        { title: "Completion, grades and activity data", body: "Also deletes quiz attempts, assignment submissions and SCORM tracking, for the types you tick. Permanent." },
+      ],
+      note: "A full reset deletes learner work and cannot be undone. Try it on one course first.",
+    },
+    {
+      id: "audit",
+      nav: "Warnings and audit log",
+      eyebrow: "Step 4",
+      title: "Learners are warned, every reset is logged",
+      intro: <p>Learners get a notification the set number of days before their reset (14 by default) and another when it happens. The <b>Audit log</b> under the schedules shows each warning and reset with the completion date and final grade it replaced. Export it as CSV for your compliance records.</p>,
+      figures: ["01-manage"],
+      cards: [
+        { title: "Never reset twice", body: "Each reset is tied to its cycle, so a learner can't be reset twice in the same cycle, even if cron runs again." },
+        { title: "Evidence kept", body: "The completion date and grade are saved in the log before they are cleared." },
+        { title: "CSV export", body: "Export audit log (CSV) gives auditors the full history in one file." },
+      ],
+    },
+    {
+      id: "reference",
+      nav: "Permissions",
+      eyebrow: "Reference",
+      title: "Permissions and schedule",
+      table: {
+        head: ["Capability", "Allows", "Given to by default"],
+        rows: [
+          [<code>local/recertify:manage</code>, "Add, edit, pause and delete schedules", "Manager"],
+          [<code>local/recertify:viewlog</code>, "View and export the audit log", "Manager"],
+        ],
+      },
+      tip: "The reset task is \\local_recertify\\task\\process_recertification and runs daily at 1:00 am. Change it in Site administration › Server › Scheduled tasks.",
+    },
+  ],
+  faq: [
+    { q: "Does a reset unenrol the learner?", a: "No. They stay enrolled and can redo the course straight away. Only completion, and optionally grades and activity data, is cleared." },
+    { q: "Can I undo a reset?", a: "A Completion only reset leaves attempts in place, so most progress can be restored. Grade and full resets cannot be undone. The audit log keeps the completion date and grade they replaced." },
+    { q: "What about learners who haven't completed yet?", a: "With A set time after course completion they are left alone. With From last completion they are counted from their enrolment start date." },
+    { q: "Which Moodle versions?", a: "The release declares Moodle 4.4 to 5.2. We built this guide on Moodle 5.3.2, where it installed and worked without changes." },
+  ],
+  compatibility: "Declared Moodle 4.4 to 5.2, checked on 5.3.2 · PHP 8.0+ · MySQL, MariaDB, PostgreSQL",
+  releaseNote: "Screens in this guide are from version 1.5.0 on Moodle 5.3.2. No AI credits are used.",
+  marketplace: {
+    shortDescription: "Reset course completion on a schedule so learners must recertify, with advance warnings, selectable reset depth and a full audit log.",
+    descriptionHtml: "<div><p><strong>Course Recertification</strong> resets course completion on a schedule, so learners must recertify when their training expires.</p><h3>Four schedule types</h3><ul><li>Relative to each learner's enrolment date</li><li>A fixed date each year</li><li>A set time after course completion</li><li>From last completion, or enrolment date if not yet completed</li></ul><h3>You choose what is reset</h3><p>Completion only, completion and grades, or completion, grades and activity data (quiz attempts, assignment submissions, SCORM tracking). Limit any schedule to selected activities.</p><h3>Warnings and audit trail</h3><p>Learners are notified before and at the reset. Every warning and reset is logged with the completion date and grade it replaced, and the log exports to CSV.</p><p>Full illustrated guide: https://lms-labs.com/docs/course-recertification</p></div>",
+    screenshots: ["01-manage", "02-edit", "03-settings"],
+  },
+};
