@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Block class for block_studentactivity.
@@ -74,7 +74,7 @@ class block_studentactivity extends block_base {
      * @return stdClass|null Block content object.
      */
     public function get_content(): ?stdClass {
-        global $USER, $COURSE, $OUTPUT;
+        global $COURSE;
 
         if ($this->content !== null) {
             return $this->content;
@@ -92,28 +92,29 @@ class block_studentactivity extends block_base {
         // Teacher view: link to the full report page with student selector.
         // Student view: show own data summary.
         $reporturl = new moodle_url('/blocks/studentactivity/report.php', ['courseid' => $COURSE->id]);
-        $exporturl = new moodle_url('/blocks/studentactivity/export.php', ['courseid' => $COURSE->id, 'format' => 'csv']);
+        $exporturl = new moodle_url('/blocks/studentactivity/export.php', ['courseid' => $COURSE->id]);
 
         $viewall = has_capability('block/studentactivity:viewall', $context);
 
-        $html  = html_writer::start_div('block-studentactivity');
-        $html .= html_writer::tag('p', get_string('pluginname', 'block_studentactivity'),
-            ['class' => 'font-weight-bold mb-2']);
-
-        $html .= html_writer::link($reporturl, get_string($viewall ? 'summaryview' : 'summaryview', 'block_studentactivity'),
-            ['class' => 'btn btn-sm btn-primary mr-1']);
-
+        $html  = html_writer::start_div('block-studentactivity d-grid gap-2');
+        $html .= html_writer::link(
+            $reporturl,
+            get_string('openreport', 'block_studentactivity'),
+            ['class' => 'btn btn-primary btn-sm']
+        );
         if ($viewall) {
             $html .= html_writer::link(
                 new moodle_url('/blocks/studentactivity/report.php', ['courseid' => $COURSE->id, 'view' => 'detail']),
                 get_string('detailview', 'block_studentactivity'),
-                ['class' => 'btn btn-sm btn-secondary mr-1']
+                ['class' => 'btn btn-secondary btn-sm']
+            );
+        } else {
+            $html .= html_writer::link(
+                $exporturl,
+                get_string('exportcsv', 'block_studentactivity'),
+                ['class' => 'btn btn-outline-secondary btn-sm']
             );
         }
-
-        $html .= html_writer::link($exporturl, get_string('exportcsv', 'block_studentactivity'),
-            ['class' => 'btn btn-sm btn-outline-secondary']);
-
         $html .= html_writer::end_div();
 
         $this->content->text = $html;

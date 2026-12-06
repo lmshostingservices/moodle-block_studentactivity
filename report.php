@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Student Activity & Participation Evidence — report page.
@@ -23,10 +23,14 @@
  */
 
 require_once('../../config.php');
+require_once($CFG->libdir . '/completionlib.php');
+
+use block_studentactivity\local\evidence;
 
 $courseid = required_param('courseid', PARAM_INT);
 $view     = optional_param('view', 'summary', PARAM_ALPHA);
 $userid   = optional_param('userid', 0, PARAM_INT);
+$view     = $view === 'detail' ? 'detail' : 'summary';
 
 $course  = $DB->get_record('course', ['id' => $courseid], '*', MUST_EXIST);
 $context = context_course::instance($courseid);
@@ -35,11 +39,19 @@ require_login($course);
 require_capability('block/studentactivity:view', $context);
 
 $viewall = has_capability('block/studentactivity:viewall', $context);
-if (!$viewall) {
-    $userid = $USER->id;
-}
-if (!$userid) {
-    $userid = $USER->id;
+$learners = [];
+if ($viewall) {
+    // Learners are enrolled users who can view their own evidence but not everyone's.
+    foreach (get_enrolled_users($context, 'block/studentactivity:view', 0, 'u.*', 'u.lastname, u.firstname') as $u) {
+        if (!has_capability('block/studentactivity:viewall', $context, $u)) {
+            $learners[$u->id] = fullname($u);
+        }
+    }
+    if (!$userid || !isset($learners[$userid])) {
+        $userid = $learners ? (int)array_key_first($learners) : (int)$USER->id;
+    }
+} else {
+    $userid = (int)$USER->id;
 }
 
 $targetuser = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
@@ -53,117 +65,76 @@ $PAGE->set_pagelayout('incourse');
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('pluginname', 'block_studentactivity'));
 
-// User selector (teachers only).
-if ($viewall) {
-    $enrolled = get_enrolled_users($context, 'block/studentactivity:view');
-    $options  = [];
-    foreach ($enrolled as $u) {
-        $options[$u->id] = fullname($u);
-    }
+echo html_writer::start_div('block-studentactivity-report d-flex flex-wrap align-items-center gap-3 mb-3');
+if ($viewall && $learners) {
     $select = new single_select(
         new moodle_url('/blocks/studentactivity/report.php', ['courseid' => $courseid, 'view' => $view]),
-        'userid', $options, $userid
+        'userid',
+        $learners,
+        $userid,
+        null
     );
-    $select->label = get_string('searchstudents', 'block_studentactivity');
+    $select->label = get_string('learner', 'block_studentactivity');
     echo $OUTPUT->render($select);
+} else {
+    echo html_writer::tag('p', get_string('evidencefor', 'block_studentactivity', fullname($targetuser)), ['class' => 'mb-0']);
 }
+$exporturl = new moodle_url('/blocks/studentactivity/export.php', ['courseid' => $courseid, 'view' => $view, 'userid' => $userid]);
+echo html_writer::link(
+    $exporturl,
+    get_string('exportcsv', 'block_studentactivity'),
+    ['class' => 'btn btn-outline-secondary btn-sm ms-auto', 'id' => 'studentactivity-export']
+);
+echo html_writer::end_div();
 
 // View tabs.
 $tabs = [
-    new tabobject('summary',
+    new tabobject(
+        'summary',
         new moodle_url('/blocks/studentactivity/report.php', ['courseid' => $courseid, 'view' => 'summary', 'userid' => $userid]),
-        get_string('summaryview', 'block_studentactivity')),
-    new tabobject('detail',
+        get_string('summaryview', 'block_studentactivity')
+    ),
+    new tabobject(
+        'detail',
         new moodle_url('/blocks/studentactivity/report.php', ['courseid' => $courseid, 'view' => 'detail', 'userid' => $userid]),
-        get_string('detailview', 'block_studentactivity')),
+        get_string('detailview', 'block_studentactivity')
+    ),
 ];
 echo $OUTPUT->tabtree($tabs, $view);
 
-// Export button.
-$exporturl = new moodle_url('/blocks/studentactivity/export.php', [
-    'courseid' => $courseid, 'view' => $view, 'userid' => $userid, 'format' => 'csv',
-]);
-echo html_writer::link($exporturl, get_string('exportcsv', 'block_studentactivity'), ['class' => 'btn btn-sm btn-outline-secondary mb-3']);
+$evidence = new evidence($course, $userid);
+$detail = $evidence->detail_rows();
+$fmtduration = function ($seconds) {
+    return $seconds ? format_time((int)$seconds) : '—';
+};
+$fmtscore = function ($score) {
+    return $score === null ? '—' : format_float($score, 1, true, true) . '%';
+};
 
+$table = new html_table();
+$table->attributes['class'] = 'generaltable table-sm block-studentactivity-table';
 if ($view === 'summary') {
-    // Summary: roll up per-section (unit). Use course sections as units.
-    $sections = $DB->get_records('course_sections', ['course' => $courseid], 'section ASC');
-    $cms      = get_course_and_contact_cache($course);
-
-    $table = new html_table();
-    $table->head  = [
+    $table->head = [
         get_string('col_unit', 'block_studentactivity'),
+        get_string('col_activitiescompleted', 'block_studentactivity'),
         get_string('col_attempts', 'block_studentactivity'),
         get_string('col_timeonline', 'block_studentactivity'),
         get_string('col_status', 'block_studentactivity'),
         get_string('col_score', 'block_studentactivity'),
     ];
-    $table->align = ['left', 'center', 'center', 'center', 'center'];
-
-    foreach ($sections as $section) {
-        if (!$section->name && !$section->summary) {
-            continue;
-        }
-        $unitname = $section->name ?: get_string('section') . ' ' . $section->section;
-        $completed = $DB->count_records_select('course_modules_completion',
-            "userid = :uid AND completionstate > 0 AND coursemoduleid IN
-             (SELECT id FROM {course_modules} WHERE course = :cid AND section = :sid)",
-            ['uid' => $userid, 'cid' => $courseid, 'sid' => $section->id]);
-        $total = $DB->count_records('course_modules', ['course' => $courseid, 'section' => $section->id, 'completion' => 1]);
-        $status = $total > 0 && $completed >= $total ? get_string('status_complete', 'block_studentactivity')
-                : ($completed > 0 ? get_string('status_inprogress', 'block_studentactivity')
-                : get_string('status_notstarted', 'block_studentactivity'));
-        $table->data[] = [format_string($unitname), "{$completed}/{$total}", '—', $status, '—'];
+    $table->align = ['left', 'center', 'center', 'center', 'center', 'center'];
+    foreach ($evidence->summary_rows($detail) as $row) {
+        $table->data[] = [
+            s($row->unit),
+            $row->total ? "{$row->completed}/{$row->total}" : '—',
+            $row->attempts,
+            $fmtduration($row->duration),
+            evidence::status_label($row->status),
+            $fmtscore($row->score),
+        ];
     }
-    echo html_writer::table($table);
-
 } else {
-    // Detail: per-attempt rows from durable tables.
-    $rows = [];
-
-    // Quiz attempts.
-    $quizattempts = $DB->get_records_sql("
-        SELECT qa.id, q.name, qa.state, qa.timestart, qa.timefinish, qa.sumgrades, q.grade
-          FROM {quiz_attempts} qa
-          JOIN {quiz} q ON q.id = qa.quiz
-         WHERE q.course = :cid AND qa.userid = :uid
-         ORDER BY qa.timestart DESC
-    ", ['cid' => $courseid, 'uid' => $userid]);
-    foreach ($quizattempts as $a) {
-        $dur = ($a->timefinish && $a->timefinish > $a->timestart)
-             ? format_time(min($a->timefinish - $a->timestart, 1800)) : '—';
-        $score = $a->grade > 0 ? round(($a->sumgrades / $a->grade) * 100, 1) . '%' : '—';
-        $rows[] = [
-            format_string($a->name),
-            get_string('type_quiz', 'block_studentactivity'),
-            userdate($a->timestart),
-            $a->timefinish ? userdate($a->timefinish) : '—',
-            $dur,
-            $a->state,
-            $score,
-        ];
-    }
-
-    // Assignment submissions.
-    $assignsubs = $DB->get_records_sql("
-        SELECT s.id, a.name, s.status, s.timecreated, s.timemodified
-          FROM {assign_submission} s
-          JOIN {assign} a ON a.id = s.assignment
-         WHERE a.course = :cid AND s.userid = :uid AND s.status <> 'new'
-         ORDER BY s.timecreated DESC
-    ", ['cid' => $courseid, 'uid' => $userid]);
-    foreach ($assignsubs as $s) {
-        $rows[] = [
-            format_string($s->name),
-            get_string('type_assignment', 'block_studentactivity'),
-            userdate($s->timecreated),
-            userdate($s->timemodified),
-            '—', $s->status, '—',
-        ];
-    }
-
-    $table = new html_table();
-    $table->head  = [
+    $table->head = [
         get_string('col_activity', 'block_studentactivity'),
         get_string('col_type', 'block_studentactivity'),
         get_string('col_start', 'block_studentactivity'),
@@ -173,8 +144,25 @@ if ($view === 'summary') {
         get_string('col_score', 'block_studentactivity'),
     ];
     $table->align = ['left', 'left', 'left', 'left', 'center', 'left', 'center'];
-    $table->data  = $rows ?: [array_fill(0, 7, get_string('nodata', 'block_studentactivity'))];
-    echo html_writer::table($table);
+    $datefmt = get_string('strftimedatetimeshort', 'langconfig');
+    foreach ($detail as $row) {
+        $table->data[] = [
+            s($row->activity),
+            get_string('type_' . $row->type, 'block_studentactivity'),
+            $row->start ? userdate($row->start, $datefmt) : '—',
+            $row->finish ? userdate($row->finish, $datefmt) : '—',
+            $fmtduration($row->duration),
+            evidence::status_label($row->status),
+            $fmtscore($row->score),
+        ];
+    }
 }
+if (empty($table->data)) {
+    $cell = new html_table_cell(get_string('nodata', 'block_studentactivity'));
+    $cell->colspan = count($table->head);
+    $table->data[] = new html_table_row([$cell]);
+}
+echo html_writer::div(html_writer::table($table), 'table-responsive');
+echo html_writer::tag('p', get_string('durationnote', 'block_studentactivity'), ['class' => 'text-muted small']);
 
 echo $OUTPUT->footer();

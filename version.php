@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Version details.
@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_studentactivity';
-$plugin->version   = 2026073100;
+$plugin->version   = 2026120600;
 $plugin->requires  = 2023100900;        // Moodle 4.3 (block_studentactivity supports 4.0+).
 $plugin->supported = [403, 503];
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.0.7';
+$plugin->release   = '1.0.8';

@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Language strings for block_studentactivity.
@@ -24,53 +24,49 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname']             = 'Student Activity & Participation Evidence';
+$string['attempt'] = 'attempt {$a}';
+$string['col_activitiescompleted'] = 'Activities completed';
+$string['col_activity'] = 'Activity';
+$string['col_attempts'] = 'Attempts';
+$string['col_duration'] = 'Duration';
+$string['col_finish'] = 'Finish';
+$string['col_lastaccess'] = 'Last access';
+$string['col_score'] = 'Score';
+$string['col_start'] = 'Start';
+$string['col_status'] = 'Completion';
+$string['col_timeonline'] = 'Time on task';
+$string['col_type'] = 'Type';
+$string['col_unit'] = 'Unit';
+$string['daterange'] = 'Date range';
+$string['detailview'] = 'Detail';
+$string['durationnote'] = 'Time on task is engaged time rebuilt from each interaction timestamp. Idle gaps longer than 30 minutes are not counted.';
+$string['evidencefor'] = 'Participation evidence for {$a}';
+$string['exportcsv'] = 'Export CSV';
+$string['filterstatus'] = 'Filter by status';
+$string['filtertype'] = 'Filter by activity type';
+$string['fullscreen'] = 'Fullscreen';
+$string['fullwidth'] = 'Full width';
+$string['learner'] = 'Learner';
+$string['nodata'] = 'No participation evidence yet for this learner.';
+$string['notenrolled'] = 'This user is not enrolled in the course.';
+$string['openreport'] = 'Open activity report';
+$string['pluginname'] = 'Student Activity & Participation Evidence';
+$string['privacy:metadata'] = 'The Student Activity block reads participation data from existing Moodle tables (quiz_attempts, assign_submission, scorm_scoes_track, forum_posts, course_modules_completion). It does not store any additional personal data.';
+$string['searchstudents'] = 'Search students…';
+$string['status_complete'] = 'Complete';
+$string['status_draft'] = 'Draft';
+$string['status_incomplete'] = 'Incomplete';
+$string['status_inprogress'] = 'In progress';
+$string['status_notstarted'] = 'Not started';
+$string['status_posted'] = 'Posted';
+$string['status_submitted'] = 'Submitted';
 $string['studentactivity:addinstance'] = 'Add a new Student Activity block';
 $string['studentactivity:myaddinstance'] = 'Add a new Student Activity block to My home';
-$string['studentactivity:view']   = 'View Student Activity block';
+$string['studentactivity:view'] = 'View Student Activity block';
 $string['studentactivity:viewall'] = 'View activity for all students (teacher view)';
-
-// Views.
-$string['summaryview']            = 'Summary';
-$string['detailview']             = 'Detail';
-$string['exportcsv']              = 'Export CSV';
-$string['fullscreen']             = 'Fullscreen';
-$string['fullwidth']              = 'Full width';
-$string['searchstudents']         = 'Search students…';
-$string['filterstatus']           = 'Filter by status';
-$string['filtertype']             = 'Filter by activity type';
-$string['daterange']              = 'Date range';
-
-// Summary view columns.
-$string['col_unit']               = 'Unit';
-$string['col_attempts']           = 'Attempts';
-$string['col_timeonline']         = 'Time on task';
-$string['col_status']             = 'Completion';
-$string['col_score']              = 'Score';
-$string['col_lastaccess']         = 'Last access';
-
-// Detail view columns.
-$string['col_activity']           = 'Activity';
-$string['col_type']               = 'Type';
-$string['col_start']              = 'Start';
-$string['col_finish']             = 'Finish';
-$string['col_duration']           = 'Duration';
-
-// Activity types.
-$string['type_quiz']              = 'Quiz';
-$string['type_assignment']        = 'Assignment';
-$string['type_scorm']             = 'SCORM';
-$string['type_forum']             = 'Forum';
-$string['type_completion']        = 'Activity completion';
-
-// Status.
-$string['status_complete']        = 'Complete';
-$string['status_incomplete']      = 'Incomplete';
-$string['status_inprogress']      = 'In progress';
-$string['status_notstarted']      = 'Not started';
-$string['nodata']                 = 'No participation data found for this period.';
-
-// Privacy.
-$string['privacy:metadata']       = 'The Student Activity block reads participation data from existing ' .
-    'Moodle tables (quiz_attempts, assign_submission, scorm_scoes_track, forum_posts, ' .
-    'course_modules_completion). It does not store any additional personal data.';
+$string['summaryview'] = 'Summary';
+$string['type_assignment'] = 'Assignment';
+$string['type_completion'] = 'Activity completion';
+$string['type_forum'] = 'Forum';
+$string['type_quiz'] = 'Quiz';
+$string['type_scorm'] = 'SCORM';
