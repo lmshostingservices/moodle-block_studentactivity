@@ -4,7 +4,6 @@ import { ArrowDownToLine, ArrowLeft, ExternalLink, Maximize2, ShieldCheck, X } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import MarketplaceTab from "@/components/docs/MarketplaceTab";
 import { PluginChangelog } from "@/components/PluginChangelog";
 import { usePluginManifestState } from "@/hooks/usePluginVersions";
 import { resolveSafeReleaseDownload } from "@/lib/releaseDownloadSafety";
@@ -99,7 +98,28 @@ function Shot({ slug, figure, onOpen, compact }: { slug: string; figure: GuideFi
   );
 }
 
-export function VisualPluginGuide({ data }: { data: VisualGuideData }) {
+/** Marketplace copy and screenshots for a guide, for the page's own <MarketplaceTab>. */
+export function guideMarketplaceOverrides(data: VisualGuideData) {
+  const mk = data.marketplace;
+  if (!mk) return {};
+  return {
+    [data.pluginId]: {
+      shortDescription: mk.shortDescription,
+      descriptionHtml: mk.descriptionHtml,
+      screenshots: mk.screenshots.map((k) => {
+        const f = data.figures[k];
+        const url = assetUrl(data.slug, f.file);
+        return { url, caption: f.title, downloadUrl: url };
+      }),
+    },
+  };
+}
+
+/**
+ * The page passes its own <MarketplaceTab> so each docs route binds its plugin ID
+ * directly (scripts/check-docs-shell.ts reads the page file for this).
+ */
+export function VisualPluginGuide({ data, marketplaceTab }: { data: VisualGuideData; marketplaceTab?: ReactNode }) {
   const [lightbox, setLightbox] = useState<GuideFigure | null>(null);
   const [active, setActive] = useState(data.sections[0]?.id ?? "");
   const manifest = usePluginManifestState();
@@ -230,7 +250,7 @@ export function VisualPluginGuide({ data }: { data: VisualGuideData }) {
     <>
       <Navigation />
       <main className="vg-page">
-        {mk ? (
+        {mk && marketplaceTab ? (
           <Tabs defaultValue="guide">
             <TabsList aria-label={`${data.name} documentation and marketplace`} className="vg-tabs">
               <TabsTrigger value="guide">Visual guide</TabsTrigger>
@@ -238,17 +258,7 @@ export function VisualPluginGuide({ data }: { data: VisualGuideData }) {
             </TabsList>
             <TabsContent value="guide" forceMount className="vg-tab-panel">{guide}</TabsContent>
             <TabsContent value="marketplace" className="vg-marketplace">
-              <MarketplaceTab pluginIds={[data.pluginId]} layout="submission" contentOverrides={{
-                [data.pluginId]: {
-                  shortDescription: mk.shortDescription,
-                  descriptionHtml: mk.descriptionHtml,
-                  screenshots: mk.screenshots.map((k) => {
-                    const f = data.figures[k];
-                    const url = assetUrl(data.slug, f.file);
-                    return { url, caption: f.title, downloadUrl: url };
-                  }),
-                },
-              }} />
+              {marketplaceTab}
             </TabsContent>
           </Tabs>
         ) : guide}
