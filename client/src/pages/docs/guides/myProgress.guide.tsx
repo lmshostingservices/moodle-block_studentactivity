@@ -91,7 +91,7 @@ export const myProgressGuide: VisualGuideData = {
     { q: "Where does the expiry date come from?", a: "The course end date. If the course has none, the learner's enrolment end date. If neither is set, no expiry is shown." },
   ],
   compatibility: "Moodle 4.1 to 5.3 · PHP 8.0+",
-  releaseNote: "Screens in this guide are from version 2.3.0 on Moodle 5.3.2. No AI credits are used.",
+  releaseNote: "Screens in this guide are from version 2.3.1 on Moodle 5.3.2. No AI credits are used.",
   marketplace: {
     shortDescription: "A learner's courses on their Dashboard, grouped by category, with progress rings, dates and a dot for every activity.",
     descriptionHtml: "<div><p><strong>My Progress</strong> gives each learner one place to see every course they take and how far through it they are.</p><h3>What learners see</h3><ul><li>Counters for completed, in progress and not started courses.</li><li>Courses grouped by category, with search, status filters and sorting by name, progress or end date.</li><li>For each course: a progress ring, enrolment, completion and expiry dates, and a dot for every tracked activity.</li></ul><h3>Safe on a shared Dashboard</h3><p>Only courses the person takes as a learner are listed. Trainers and managers do not see their teaching courses as \"Not started\", and the block hides for anyone with no learner courses.</p><h3>Privacy</h3><p>Reads Moodle's own completion data. Stores no personal data and makes no external calls.</p><p>Full illustrated guide: https://lms-labs.com/docs/my-progress</p></div>",
