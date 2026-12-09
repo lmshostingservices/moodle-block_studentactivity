@@ -27,13 +27,19 @@ namespace block_studentactivity\local;
  */
 class evidence {
     /** Idle gaps longer than this (seconds) are not counted as engaged time. */
-    const IDLE_CAP = 1800;
+    public const IDLE_CAP = 1800;
 
     /** @var \stdClass */
     protected $course;
 
     /** @var int */
     protected $userid;
+
+    /** @var \stdClass[] Quiz records by id. */
+    protected $quizzes = [];
+
+    /** @var array Gradebook grades by "modname:instance". */
+    protected $grades = [];
 
     /**
      * Constructor.
@@ -76,14 +82,14 @@ class evidence {
         $uid = $this->userid;
         $rows = [];
 
-        // Quiz attempts.
+        // Quiz attempts. Marks are shown only when the quiz review options and the gradebook let the viewer see them.
         $attempts = $DB->get_records_sql("
-            SELECT qa.id, qa.quiz, qa.uniqueid, qa.state, qa.timestart, qa.timefinish, qa.sumgrades,
-                   q.name, q.sumgrades AS quizsumgrades
+            SELECT qa.*
               FROM {quiz_attempts} qa
               JOIN {quiz} q ON q.id = qa.quiz
              WHERE q.course = :cid AND qa.userid = :uid AND qa.preview = 0", ['cid' => $cid, 'uid' => $uid]);
         foreach ($attempts as $a) {
+            $quiz = $this->quiz($a->quiz);
             $steps = $DB->get_fieldset_sql("
                 SELECT qas.timecreated
                   FROM {question_attempt_steps} qas
@@ -91,12 +97,13 @@ class evidence {
                  WHERE qat.questionusageid = :usage", ['usage' => $a->uniqueid]);
             $times = array_merge([$a->timestart, $a->timefinish], $steps);
             $score = null;
-            if ($a->state === 'finished' && $a->quizsumgrades > 0 && $a->sumgrades !== null) {
-                $score = round($a->sumgrades / $a->quizsumgrades * 100, 1);
+            $finished = $a->state === 'finished' && $quiz->sumgrades > 0 && $a->sumgrades !== null;
+            if ($finished && $this->quiz_marks_visible($quiz, $a)) {
+                $score = round($a->sumgrades / $quiz->sumgrades * 100, 1);
             }
             $rows[] = (object)[
                 'cmid' => $this->cmid('quiz', $a->quiz),
-                'activity' => $a->name, 'type' => 'quiz',
+                'activity' => $quiz->name, 'type' => 'quiz',
                 'start' => (int)$a->timestart, 'finish' => (int)$a->timefinish,
                 'duration' => self::engaged_seconds($times),
                 'status' => $a->state === 'finished' ? 'complete' : 'inprogress',
@@ -104,24 +111,20 @@ class evidence {
             ];
         }
 
-        // Assignment submissions.
-        $subs = $DB->get_records_sql("
-            SELECT s.id, s.assignment, s.status, s.timecreated, s.timemodified, a.name
-              FROM {assign_submission} s
-              JOIN {assign} a ON a.id = s.assignment
-             WHERE a.course = :cid AND s.userid = :uid AND s.status <> 'new'", ['cid' => $cid, 'uid' => $uid]);
+        // Assignment submissions. The score is the gradebook grade, so hidden and unreleased grades stay hidden.
+        $sql = "SELECT s.id, s.assignment, s.status, s.timecreated, s.timemodified, a.name
+                  FROM {assign_submission} s
+                  JOIN {assign} a ON a.id = s.assignment
+                 WHERE a.course = :cid AND s.userid = :uid AND s.status <> 'new' AND s.latest = 1";
+        $subs = $DB->get_records_sql($sql, ['cid' => $cid, 'uid' => $uid]);
         foreach ($subs as $s) {
-            $grade = $DB->get_record_sql("
-                SELECT g.grade, a.grade AS maxgrade
-                  FROM {assign_grades} g JOIN {assign} a ON a.id = g.assignment
-                 WHERE g.assignment = :aid AND g.userid = :uid AND g.grade >= 0
-              ORDER BY g.attemptnumber DESC", ['aid' => $s->assignment, 'uid' => $uid], IGNORE_MULTIPLE);
+            $grade = $this->gradebook_grade('assign', (int)$s->assignment);
             $rows[] = (object)[
                 'cmid' => $this->cmid('assign', $s->assignment),
                 'activity' => $s->name, 'type' => 'assignment',
                 'start' => (int)$s->timecreated, 'finish' => (int)$s->timemodified, 'duration' => null,
                 'status' => $s->status === 'submitted' ? 'submitted' : 'draft',
-                'score' => ($grade && $grade->maxgrade > 0) ? round($grade->grade / $grade->maxgrade * 100, 1) : null,
+                'score' => ($grade && $grade->visible) ? $grade->percent : null,
             ];
         }
 
@@ -267,6 +270,124 @@ class evidence {
         $sm = get_string_manager();
         return $sm->string_exists('status_' . $status, 'block_studentactivity')
             ? get_string('status_' . $status, 'block_studentactivity') : $status;
+    }
+
+    /**
+     * Quiz record, cached.
+     *
+     * @param int $quizid
+     * @return \stdClass
+     */
+    protected function quiz(int $quizid): \stdClass {
+        global $DB;
+        if (!isset($this->quizzes[$quizid])) {
+            $this->quizzes[$quizid] = $DB->get_record('quiz', ['id' => $quizid], '*', MUST_EXIST);
+        }
+        return $this->quizzes[$quizid];
+    }
+
+    /**
+     * Whether the current user may see the marks of a quiz attempt.
+     *
+     * Uses the quiz review options (the same rules as the quiz review page) and the gradebook hidden flags.
+     *
+     * @param \stdClass $quiz
+     * @param \stdClass $attempt
+     * @return bool
+     */
+    protected function quiz_marks_visible(\stdClass $quiz, \stdClass $attempt): bool {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/quiz/locallib.php');
+        $cmid = $this->cmid('quiz', (int)$quiz->id);
+        if (!$cmid) {
+            return false;
+        }
+        $grade = $this->gradebook_grade('quiz', (int)$quiz->id);
+        if ($grade && !$grade->visible) {
+            return false;
+        }
+        $options = quiz_get_review_options($quiz, $attempt, \context_module::instance($cmid));
+        return $options->marks >= \question_display_options::MARK_AND_MAX;
+    }
+
+    /**
+     * The learner's gradebook grade for an activity, as the gradebook shows it to the current user.
+     *
+     * Returns null when the activity has no grade item. Otherwise an object with percent (0-100, or null
+     * when there is no grade yet) and visible
+     * (false when the grade or its grade item is hidden and the current user cannot view hidden grades).
+     * Assignments only push released grades to the gradebook, so marking workflow is respected too.
+     *
+     * @param string $modname
+     * @param int $instance
+     * @return \stdClass|null
+     */
+    public function gradebook_grade(string $modname, int $instance): ?\stdClass {
+        global $CFG;
+        require_once($CFG->libdir . '/gradelib.php');
+        $key = $modname . ':' . $instance;
+        if (array_key_exists($key, $this->grades)) {
+            return $this->grades[$key];
+        }
+        $result = null;
+        $info = grade_get_grades($this->course->id, 'mod', $modname, $instance, $this->userid);
+        $canviewhidden = has_capability('moodle/grade:viewhidden', \context_course::instance($this->course->id));
+        foreach ($info->items ?? [] as $item) {
+            if ((int)$item->itemnumber !== 0) {
+                continue;
+            }
+            $grade = $item->grades[$this->userid] ?? null;
+            $range = (float)$item->grademax - (float)$item->grademin;
+            $percent = null;
+            if ($grade && $grade->grade !== null && $range > 0) {
+                $percent = round(((float)$grade->grade - (float)$item->grademin) / $range * 100, 1);
+            }
+            $result = (object)[
+                'percent' => $percent,
+                'visible' => $canviewhidden || (empty($item->hidden) && empty($grade->hidden)),
+            ];
+            break;
+        }
+        $this->grades[$key] = $result;
+        return $result;
+    }
+
+    /**
+     * Learners whose evidence the current user may see, respecting separate groups.
+     *
+     * Learners are enrolled users who can view their own evidence but not everyone's. In a course with
+     * separate groups, users without moodle/site:accessallgroups only get learners from their own groups.
+     *
+     * @param \stdClass $course
+     * @param int $groupid Active group (0 = all groups the user may see).
+     * @return string[] Full names keyed by user id.
+     */
+    public static function learners(\stdClass $course, int $groupid = 0): array {
+        global $USER;
+        $context = \context_course::instance($course->id);
+        $groupids = [$groupid];
+        if (
+            groups_get_course_groupmode($course) == SEPARATEGROUPS
+            && !has_capability('moodle/site:accessallgroups', $context)
+        ) {
+            $mygroups = array_keys(groups_get_all_groups($course->id, $USER->id, $course->defaultgroupingid));
+            if ($groupid) {
+                $groupids = in_array($groupid, $mygroups) ? [$groupid] : [];
+            } else {
+                $groupids = $mygroups;
+            }
+        }
+        $learners = [];
+        foreach ($groupids as $gid) {
+            $users = get_enrolled_users($context, 'block/studentactivity:view', $gid, 'u.*', 'u.lastname, u.firstname');
+            foreach ($users as $u) {
+                if (!isset($learners[$u->id]) && !has_capability('block/studentactivity:viewall', $context, $u)) {
+                    $learners[$u->id] = fullname($u);
+                }
+            }
+        }
+        \core_collator::asort($learners);
+        return $learners;
     }
 
     /**

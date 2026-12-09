@@ -1,3 +1,11 @@
+## [v1.0.9] - 2026-12-09
+
+### Fixed
+- Learners could see hidden or unreleased grades. Assignment scores now come from the gradebook API, and quiz attempt marks follow the quiz review options and gradebook hidden flags. The CSV export uses the same rules.
+- Separate groups were ignored. Teachers without "Access all groups" now only see and export learners in their own groups, and the report has a group selector.
+- Only the latest assignment attempt is listed.
+- README now states the requirements, evidence sources and capabilities.
+
 ## [v1.0.8] - 2026-12-06
 
 ### Fixed
