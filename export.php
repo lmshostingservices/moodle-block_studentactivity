@@ -38,13 +38,18 @@ $context = context_course::instance($courseid);
 require_login($course);
 require_capability('block/studentactivity:view', $context);
 
-if (!has_capability('block/studentactivity:viewall', $context) || !$userid) {
+if (!$userid || !has_capability('block/studentactivity:viewall', $context)) {
     $userid = (int)$USER->id;
 }
-$targetuser = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
-if ($userid != $USER->id && !is_enrolled($context, $targetuser)) {
-    throw new moodle_exception('notenrolled', 'block_studentactivity');
+if ($userid != $USER->id) {
+    // Same rules as the report page: enrolled learners only, and only from the teacher's groups
+    // when the course uses separate groups.
+    $learners = evidence::learners($course);
+    if (!isset($learners[$userid])) {
+        throw new moodle_exception('notenrolled', 'block_studentactivity');
+    }
 }
+$targetuser = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
 
 $evidence = new evidence($course, $userid);
 $detail = $evidence->detail_rows();

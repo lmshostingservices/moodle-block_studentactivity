@@ -39,14 +39,12 @@ require_login($course);
 require_capability('block/studentactivity:view', $context);
 
 $viewall = has_capability('block/studentactivity:viewall', $context);
+$baseurl = new moodle_url('/blocks/studentactivity/report.php', ['courseid' => $courseid, 'view' => $view]);
 $learners = [];
 if ($viewall) {
-    // Learners are enrolled users who can view their own evidence but not everyone's.
-    foreach (get_enrolled_users($context, 'block/studentactivity:view', 0, 'u.*', 'u.lastname, u.firstname') as $u) {
-        if (!has_capability('block/studentactivity:viewall', $context, $u)) {
-            $learners[$u->id] = fullname($u);
-        }
-    }
+    // Respect the course group mode: separate groups limit the list to the teacher's own groups.
+    $groupid = (int)groups_get_course_group($course, true);
+    $learners = evidence::learners($course, $groupid);
     if (!$userid || !isset($learners[$userid])) {
         $userid = $learners ? (int)array_key_first($learners) : (int)$USER->id;
     }
@@ -66,9 +64,12 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('pluginname', 'block_studentactivity'));
 
 echo html_writer::start_div('block-studentactivity-report d-flex flex-wrap align-items-center gap-3 mb-3');
+if ($viewall) {
+    echo groups_print_course_menu($course, $baseurl, true);
+}
 if ($viewall && $learners) {
     $select = new single_select(
-        new moodle_url('/blocks/studentactivity/report.php', ['courseid' => $courseid, 'view' => $view]),
+        $baseurl,
         'userid',
         $learners,
         $userid,
@@ -76,8 +77,15 @@ if ($viewall && $learners) {
     );
     $select->label = get_string('learner', 'block_studentactivity');
     echo $OUTPUT->render($select);
+} else if ($viewall) {
+    echo html_writer::tag('p', get_string('nolearners', 'block_studentactivity'), ['class' => 'mb-0']);
 } else {
     echo html_writer::tag('p', get_string('evidencefor', 'block_studentactivity', fullname($targetuser)), ['class' => 'mb-0']);
+}
+if ($viewall && !$learners) {
+    echo html_writer::end_div();
+    echo $OUTPUT->footer();
+    exit;
 }
 $exporturl = new moodle_url('/blocks/studentactivity/export.php', ['courseid' => $courseid, 'view' => $view, 'userid' => $userid]);
 echo html_writer::link(
